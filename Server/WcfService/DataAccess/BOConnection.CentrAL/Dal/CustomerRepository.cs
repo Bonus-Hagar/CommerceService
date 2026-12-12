@@ -183,22 +183,22 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             switch (searchType)
             {
                 case CustomerSearchType.CustomerId:
-                    where = string.Format("mt.[No_]='{0}'", search);
+                    where = "mt.[No_]=@search";
                     order = "mt.[No_]";
                     break;
 
                 case CustomerSearchType.Email:
-                    where = string.Format("mt.[E-Mail] LIKE '{0}%' {1}", search, GetDbCICollation());
+                    where = string.Format("mt.[E-Mail] LIKE @search {0}", GetDbCICollation());
                     order = "mt.[E-Mail]";
                     break;
 
                 case CustomerSearchType.Name:
-                    where = string.Format("mt.[Search Name] LIKE '{0}%' {1}", search, GetDbCICollation());
+                    where = string.Format("mt.[Search Name] LIKE @search {0}", GetDbCICollation());
                     order = "mt.[Search Name]";
                     break;
 
                 case CustomerSearchType.PhoneNumber:
-                    where = string.Format("(mt.[Phone No_] LIKE '{0}%' OR {1}.[Mobile Phone No_] LIKE '{0}%')", search, ((NavVersion.Major > 16) ? "mt" : "mt2"));
+                    where = string.Format("(mt.[Phone No_] LIKE @search OR {0}.[Mobile Phone No_] LIKE @search)", ((NavVersion.Major > 16) ? "mt" : "mt2"));
                     order = "mt.[Phone No_]";
                     break;
             }
@@ -208,6 +208,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
                 using (SqlCommand command = connection.CreateCommand())
                 {
                     command.CommandText = string.Format("SELECT TOP({0}) {1}{2} WHERE {3} ORDER BY {4}", maxNumberOfRowsReturned, sqlcolumns, sqlfrom, where, order);
+                    command.Parameters.AddWithValue("@search", (searchType == CustomerSearchType.CustomerId) ? search : search + "%");
                     connection.Open();
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())

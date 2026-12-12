@@ -269,7 +269,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             {
                 using (SqlCommand command = connection.CreateCommand())
                 {
-                    command.CommandText = GetSQL(false, 0) + sqlcolumns + sqlfrom + " WHERE [Item No_]='" + itemId + "'";
+                    command.CommandText = GetSQL(false, 0) + sqlcolumns + sqlfrom + " WHERE [Item No_]=@itemId";
+                    command.Parameters.AddWithValue("@itemId", itemId);
                     connection.Open();
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
@@ -293,7 +294,9 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             {
                 using (SqlCommand command = connection.CreateCommand())
                 {
-                    command.CommandText = GetSQL(false, 0) + sqlcolumns + sqlfrom + " WHERE [Item No_]='" + itemId + "' AND [Variant]='" + id + "'";
+                    command.CommandText = GetSQL(false, 0) + sqlcolumns + sqlfrom + " WHERE [Item No_]=@itemId AND [Variant]=@variant";
+                    command.Parameters.AddWithValue("@itemId", itemId);
+                    command.Parameters.AddWithValue("@variant", id);
                     connection.Open();
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())

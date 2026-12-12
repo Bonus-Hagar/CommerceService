@@ -28,7 +28,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscKey> keys = GetPrimaryKeys("Staff$5ecfc871-5d82-43f1-9c54-59685e82318d");
 
             // this will replicate all records and ignores the batchSize value
@@ -40,12 +40,12 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             recordsRemaining = GetRecordCount(TABLEID, lastKey, sql, null, ref maxKey);
 
             sql = GetSQL(fullReplication, 0) + sqlcolumns + sqlfrom +
-                        GetWhereStatement(fullReplication, keys, " AND (mt.[Store No_] = '" + storeId + "' OR mt.[Store No_] = '')", false) +
+                        GetWhereStatement(fullReplication, keys, " AND (mt.[Store No_] = @storeId OR mt.[Store No_] = '')", false) +
                         " UNION " +
                         GetSQL(fullReplication, 0) + sqlcolumns +
                         " FROM [" + navCompanyName + "Staff Store Link$5ecfc871-5d82-43f1-9c54-59685e82318d] sl" +
                         " LEFT JOIN [" + navCompanyName + "Staff$5ecfc871-5d82-43f1-9c54-59685e82318d] mt ON sl.[Staff ID]=mt.[ID]" +
-                        GetWhereStatement(fullReplication, keys, " AND sl.[Store No_]='" + storeId + "'", false);
+                        GetWhereStatement(fullReplication, keys, " AND sl.[Store No_]=@storeId", false);
 
             List<JscActions> actions = LoadActions(fullReplication, TABLEID, 0, ref lastKey, ref recordsRemaining);
             List<ReplStaff> list = new List<ReplStaff>();

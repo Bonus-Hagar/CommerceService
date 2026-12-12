@@ -44,7 +44,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscActions> actions = new List<JscActions>();
             List<JscKey> keys = new List<JscKey>();
             keys.Add(new JscKey()
@@ -52,7 +52,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 FieldName = "Offer No_",
                 FieldType = "nvarchar"
             });
-            string where = string.Format(" AND nl.[Type]=1 AND hd.[Store Code]='{0}'", storeId);
+            string where = " AND nl.[Type]=1 AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;
@@ -191,7 +191,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscActions> actions = new List<JscActions>();
             List<JscKey> keys = new List<JscKey>();
             keys.Add(new JscKey()
@@ -199,7 +199,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 FieldName = "Offer No_",
                 FieldType = "nvarchar"
             });
-            string where = string.Format(" AND nl.[Type]=1 AND hd.[Store Code]='{0}'", storeId);
+            string where = " AND nl.[Type]=1 AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

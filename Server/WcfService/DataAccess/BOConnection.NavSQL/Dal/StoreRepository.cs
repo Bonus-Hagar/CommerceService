@@ -145,7 +145,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             List<ReplStore> list = new List<ReplStore>();
 
             // get records
-            string sql = GetSQL(true, 0) + sqlcolumnsinv + sqlfrominv + string.Format(" WHERE mt.[Terminal No_]='{0}'", terminalId);
+            string sql = GetSQL(true, 0) + sqlcolumnsinv + sqlfrominv + " WHERE mt.[Terminal No_]=@terminalId";
             bool foundmystore = false;
             string lastKey;
 
@@ -155,6 +155,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 {
                     connection.Open();
                     command.CommandText = sql;
+                    command.Parameters.AddWithValue("@terminalId", terminalId);
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
@@ -291,39 +292,37 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(search))
                 return list;
 
-            SQLHelper.CheckForSQLInjection(search);
-
             char[] sep = new char[] { ' ' };
             string[] searchitems = search.Split(sep, StringSplitOptions.RemoveEmptyEntries);
 
             string sqlwhere = string.Empty;
             string sqlwhere2 = string.Empty;
-            foreach (string si in searchitems)
+            for (int i = 0; i < searchitems.Length; i++)
             {
                 if (NavVersion.Major > 10)
                 {
                     if (string.IsNullOrEmpty(sqlwhere))
                     {
-                        sqlwhere = string.Format(" WHERE (mt.[Name] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                        sqlwhere2 = string.Format(" (mt.[Address] LIKE N'%{0}%' {1}", si, GetDbCICollation());
+                        sqlwhere = string.Format(" WHERE (mt.[Name] LIKE @s{0} {1}", i, GetDbCICollation());
+                        sqlwhere2 = string.Format(" (mt.[Address] LIKE @s{0} {1}", i, GetDbCICollation());
                     }
                     else
                     {
-                        sqlwhere += string.Format(" OR mt.[Name] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                        sqlwhere2 += string.Format(" OR mt.[Address] LIKE N'%{0}%' {1}", si, GetDbCICollation());
+                        sqlwhere += string.Format(" OR mt.[Name] LIKE @s{0} {1}", i, GetDbCICollation());
+                        sqlwhere2 += string.Format(" OR mt.[Address] LIKE @s{0} {1}", i, GetDbCICollation());
                     }
                 }
                 else
                 {
                     if (string.IsNullOrEmpty(sqlwhere))
                     {
-                        sqlwhere = string.Format(" WHERE (st.[Name] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                        sqlwhere2 = string.Format(" (st.[Address] LIKE N'%{0}%' {1}", si, GetDbCICollation());
+                        sqlwhere = string.Format(" WHERE (st.[Name] LIKE @s{0} {1}", i, GetDbCICollation());
+                        sqlwhere2 = string.Format(" (st.[Address] LIKE @s{0} {1}", i, GetDbCICollation());
                     }
                     else
                     {
-                        sqlwhere += string.Format(" OR st.[Name] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                        sqlwhere2 += string.Format(" OR st.[Address] LIKE N'%{0}%' {1}", si, GetDbCICollation());
+                        sqlwhere += string.Format(" OR st.[Name] LIKE @s{0} {1}", i, GetDbCICollation());
+                        sqlwhere2 += string.Format(" OR st.[Address] LIKE @s{0} {1}", i, GetDbCICollation());
                     }
                 }
             }
@@ -334,6 +333,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 {
                     command.CommandText = "SELECT " + sqlcolumns + sqlfrom + sqlwhere +
                         ((searchitems.Length == 1) ? ") OR" : ") AND") + sqlwhere2 + ((NavVersion.Major > 10) ? ") ORDER BY mt.[Name]" : ") ORDER BY st.[Name]");
+                    for (int i = 0; i < searchitems.Length; i++)
+                        command.Parameters.AddWithValue($"@s{i}", $"%{searchitems[i]}%");
                     TraceSqlCommand(command);
                     connection.Open();
                     using (SqlDataReader reader = command.ExecuteReader())

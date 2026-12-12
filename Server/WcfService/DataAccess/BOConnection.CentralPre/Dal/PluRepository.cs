@@ -19,12 +19,13 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
+            sqlStoreId = storeId;
             string sql = "SELECT ml.[Parameter],ml.[Command],bp.[Parameter Value]" +
                      " FROM dbo.[" + navCompanyName + "LSC Store$5ecfc871-5d82-43f1-9c54-59685e82318d] st" +
                      " LEFT JOIN [" + navCompanyName + "LSC POS Menu Line$5ecfc871-5d82-43f1-9c54-59685e82318d] ml ON ml.[Menu ID]=st.[PLU Menu ID] AND ml.[Profile ID]=st.[PLU Menu Profile]" +
                      " LEFT JOIN [" + navCompanyName + "LSC POS Button Parameters$5ecfc871-5d82-43f1-9c54-59685e82318d] bp ON ml.[Profile ID]=bp.[POS Menu Profile ID] AND" +
                      " ml.[Menu ID]=bp.[Menu ID] AND ml.[Key No_]=bp.[Key No_] AND ml.[Command]=bp.[POS Command] AND bp.[Parameter Value]>''" +
-                     " WHERE st.[No_]='" + storeId + "' AND ml.[Parameter]>''";
+                     " WHERE st.[No_]=@storeId AND ml.[Parameter]>''";
 
             List<ReplPlu> list = new List<ReplPlu>();
 
@@ -34,6 +35,7 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                 {
                     connection.Open();
                     command.CommandText = sql;
+                    AddStoreIdParameter(command);
 
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
@@ -58,7 +60,7 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                                 itemsql += " WHERE";
                                 if (par == "PRODUCT")
                                 {
-                                    itemsql += " it.[Product Group Code]='" + SQLHelper.GetString(reader["Parameter Value"]) + "'";
+                                    itemsql += " it.[Product Group Code]=@pgc";
                                     addand = true;
                                 }
                                 if (par == "CATEGORY")
@@ -66,12 +68,12 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                                     if (addand)
                                         itemsql += " AND";
 
-                                    itemsql += " it.[Item Category Code]='" + SQLHelper.GetString(reader["Parameter Value"]) + "'";
+                                    itemsql += " it.[Item Category Code]=@icc";
                                 }
                             }
                             else if (cmd == "PLU_K")
                             {
-                                itemsql += " WHERE it.[No_]='" + par + "'";
+                                itemsql += " WHERE it.[No_]=@itemNo";
                             }
                             else
                             {
@@ -81,6 +83,12 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                             using (SqlCommand itemcmd = connection.CreateCommand())
                             {
                                 itemcmd.CommandText = itemsql;
+                                if (itemsql.Contains("@pgc"))
+                                    itemcmd.Parameters.AddWithValue("@pgc", SQLHelper.GetString(reader["Parameter Value"]));
+                                if (itemsql.Contains("@icc"))
+                                    itemcmd.Parameters.AddWithValue("@icc", SQLHelper.GetString(reader["Parameter Value"]));
+                                if (itemsql.Contains("@itemNo"))
+                                    itemcmd.Parameters.AddWithValue("@itemNo", par);
                                 using (SqlDataReader itemreader = itemcmd.ExecuteReader())
                                 {
                                     while (itemreader.Read())

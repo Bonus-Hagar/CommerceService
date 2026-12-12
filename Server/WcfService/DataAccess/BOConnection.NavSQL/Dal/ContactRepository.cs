@@ -603,15 +603,13 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(search))
                 return list;
 
-            SQLHelper.CheckForSQLInjection(search);
-
             char[] sep = new char[] { ' ' };
             string[] searchitems = search.Split(sep, StringSplitOptions.RemoveEmptyEntries);
 
             string sqlwhere = " WHERE c.[Card No_]=@id";
-            foreach (string si in searchitems)
+            for (int i = 0; i < searchitems.Length; i++)
             {
-                sqlwhere += string.Format(" AND a.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
+                sqlwhere += string.Format(" AND a.[Description] LIKE @s{0} {1}", i, GetDbCICollation());
             }
 
             using (SqlConnection connection = new SqlConnection(connectionString))
@@ -625,6 +623,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                                           "JOIN [" + navCompanyName + "Membership Card] c on c.[Contact No_] = mc.[Contact No_]" +
                                           "AND a.[Visible Type]=0 AND a.[Lookup Type]=0" + sqlwhere;
                     command.Parameters.AddWithValue("@id", cardId);
+                    for (int i = 0; i < searchitems.Length; i++)
+                        command.Parameters.AddWithValue($"@s{i}", $"%{searchitems[i]}%");
                     TraceSqlCommand(command);
                     connection.Open();
                     using (SqlDataReader reader = command.ExecuteReader())

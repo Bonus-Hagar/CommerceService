@@ -24,8 +24,8 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
 
             string sqlfrom = " FROM [" + navCompanyName + "LSC Inventory Lookup Table$5ecfc871-5d82-43f1-9c54-59685e82318d] mt";
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string sqlwhere = string.IsNullOrEmpty(storeId) ? string.Empty : $" AND mt.[Store No_]='{storeId}'";
+            sqlStoreId = storeId;
+            string sqlwhere = string.IsNullOrEmpty(storeId) ? string.Empty : " AND mt.[Store No_]=@storeId";
 
             List<JscKey> keys = GetPrimaryKeys("LSC Inventory Lookup Table$5ecfc871-5d82-43f1-9c54-59685e82318d");
             if (string.IsNullOrWhiteSpace(lastKey))
@@ -60,6 +60,7 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                     {
                         command.CommandText = "SELECT COUNT(*)" + sqlfrom + " WHERE mt.[Replication Counter]>@cnt" + sqlwhere;
                         command.Parameters.AddWithValue("@cnt", lastKey);
+                        AddStoreIdParameter(command);
                         TraceSqlCommand(command);
                         recordsRemaining = (int)command.ExecuteScalar();
 

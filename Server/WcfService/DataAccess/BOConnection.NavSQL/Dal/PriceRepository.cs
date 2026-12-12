@@ -60,10 +60,10 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 }
             };
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
 
             // get records remaining
-            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : string.Format(" AND mt.[Store No_]='{0}'", storeId);
+            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : " AND mt.[Store No_]=@storeId";
 
             string sql = "SELECT COUNT(*)" + sqlMfrom + GetWhereStatement(true, keys, where, false);
             recordsRemaining = GetRecordCount(TABLEMOBILEID, lastKey, sql, keys, ref maxKey);
@@ -150,7 +150,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
 
             // get records remaining
             string sql = string.Empty;
-            string where = " AND spg.[Store] = '" + storeId + "' AND mt.[Sales Code]=spg.[Price Group Code]";
+            sqlStoreId = storeId;
+            string where = " AND spg.[Store] = @storeId AND mt.[Sales Code]=spg.[Price Group Code]";
             if (fullReplication)
             {
                 sql = "SELECT COUNT(*)" + sqlfrom + ",[" + navCompanyName + "Store Price Group] spg" + 

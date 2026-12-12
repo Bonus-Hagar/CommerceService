@@ -30,7 +30,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscKey> keys = GetPrimaryKeys("BOM Component");
 
             // get records remaining

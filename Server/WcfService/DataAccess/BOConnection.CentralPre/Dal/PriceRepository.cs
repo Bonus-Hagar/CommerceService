@@ -56,10 +56,10 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                 }
             };
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
 
             // get records remaining
-            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : string.Format(" AND mt.[Store No_]='{0}'", storeId);
+            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : " AND mt.[Store No_]=@storeId";
 
             string sql = "SELECT COUNT(*)" + sqlMfrom + GetWhereStatement(true, keys, where, false);
             recordsRemaining = GetRecordCount(TABLEMOBILEID, lastKey, sql, keys, ref maxKey);
@@ -153,7 +153,8 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                       "AND mt2.[Variant Code]=mt.[Variant Code] AND mt2.[Unit of Measure Code]=mt.[Unit of Measure Code] " +
                       "AND mt2.[Minimum Quantity]=mt.[Minimum Quantity]" + 
                       ",[" + navCompanyName + "LSC Store Price Group$5ecfc871-5d82-43f1-9c54-59685e82318d] spg";
-            string where = " AND spg.[Store] = '" + storeId + "' AND mt.[Sales Code]=spg.[Price Group Code]";
+            sqlStoreId = storeId;
+            string where = " AND spg.[Store] = @storeId AND mt.[Sales Code]=spg.[Price Group Code]";
 
             if (fullReplication)
             {
@@ -258,6 +259,7 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                 lastKey = "0";
 
             List<JscKey> keys = GetPrimaryKeys("Price List Line$437dbf0e-84ff-417a-965d-ed2bb9650972");
+            sqlStoreId = storeId;
 
             // get records remaining
             string sql = string.Empty;
@@ -265,7 +267,7 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                              "JOIN [" + navCompanyName + "Price List Line$5ecfc871-5d82-43f1-9c54-59685e82318d] mt2 " +
                              "ON mt2.[Price List Code]=mt.[Price List Code] AND mt2.[Line No_]=mt.[Line No_] " +
                              "JOIN [" + navCompanyName + "LSC Store Price Group$5ecfc871-5d82-43f1-9c54-59685e82318d] spg " +
-                             "ON spg.[Store] = '" + storeId + "' AND spg.[Price Group Code]=mt.[Source No_]";
+                             "ON spg.[Store] = @storeId AND spg.[Price Group Code]=mt.[Source No_]";
             string where = " AND mt.[Asset Type]=10";
             if (fullReplication)
             {

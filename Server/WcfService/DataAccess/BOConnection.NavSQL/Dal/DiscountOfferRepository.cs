@@ -75,10 +75,10 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 }
             };
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
 
             // get records remaining
-            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : string.Format(" AND mt.[Store No_]='{0}'", storeId);
+            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : " AND mt.[Store No_]=@storeId";
 
             string sql = "SELECT COUNT(*)" + sqlfrom + GetWhereStatement(true, keys, where, false);
             recordsRemaining = GetRecordCount(DTABLEID, lastKey, sql, keys, ref maxKey);
@@ -178,7 +178,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 }
             }
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
 
             // use actions for 99001453-Periodic Discount table as we only have actions there
             List<JscKey> keys = new List<JscKey>()
@@ -191,7 +191,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             };
 
             // get records remaining
-            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : string.Format(" AND mt.[Store No_]='{0}'", storeId);
+            string where = (string.IsNullOrEmpty(storeId)) ? string.Empty : " AND mt.[Store No_]=@storeId";
 
             string sql = "SELECT COUNT(*)" + sqlMMfrom + GetWhereStatement(true, keys, where, false);
             recordsRemaining = GetRecordCount(MTABLEID, lastKey, sql, keys, ref maxKey);

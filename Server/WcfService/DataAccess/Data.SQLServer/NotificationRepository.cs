@@ -25,24 +25,21 @@ namespace LSOmni.DataAccess.Dal
         //string sql = ((System.Data.Objects.ObjectQuery)query).ToTraceString();
         public Notification NotificationGetById(string id, Statistics stat)
         {
-            SQLHelper.CheckForSQLInjection(id);
-            string where = string.Format("WHERE n.[Id]='{0}'", id);
+            string where = "WHERE n.[Id]=@id";
 
-            List<Notification> list = NotificationsGetList(where, 0, stat);
+            List<Notification> list = NotificationsGetList(where, 0, stat, new Dictionary<string, object> { { "@id", id } });
             return (list.Count > 0 ? list[0] : null); // return null if nothing found!
         }
 
         public List<Notification> NotificationsGetByCardId(string cardId, int numberOfNotifications, Statistics stat)
         {
-            SQLHelper.CheckForSQLInjection(cardId);
-            return NotificationsGetList("WHERE [TypeCode]='" + cardId + "'", 0, stat);
+            return NotificationsGetList("WHERE [TypeCode]=@cardId", 0, stat, new Dictionary<string, object> { { "@cardId", cardId } });
         }
 
         public List<Notification> NotificationSearch(string cardId, string search, int maxNumberOfLists, Statistics stat)
         {
-            SQLHelper.CheckForSQLInjection(cardId);
-            SQLHelper.CheckForSQLInjection(search);
-            return NotificationsGetList(string.Format("WHERE (PrimaryText LIKE '%{0}%' OR SecondaryText LIKE '%{0}%') AND TypeCode = '{1}'", search, cardId), maxNumberOfLists, stat);
+            return NotificationsGetList("WHERE (PrimaryText LIKE @search OR SecondaryText LIKE @search) AND TypeCode = @cardId", maxNumberOfLists, stat,
+                new Dictionary<string, object> { { "@search", $"%{search}%" }, { "@cardId", cardId } });
         }
 
         public void NotificationsUpdateStatus(List<string> notificationIds, NotificationStatus notificationStatus, Statistics stat)
@@ -218,7 +215,7 @@ namespace LSOmni.DataAccess.Dal
             logger.StatisticEndSub(ref stat, index);
         }
 
-        private List<Notification> NotificationsGetList(string where, int maxNumberOfLists, Statistics stat)
+        private List<Notification> NotificationsGetList(string where, int maxNumberOfLists, Statistics stat, Dictionary<string, object> parameters = null)
         {
             logger.StatisticStartSub(false, ref stat, out int index);
             List<Notification> list = new List<Notification>();
@@ -228,6 +225,11 @@ namespace LSOmni.DataAccess.Dal
                 using (SqlCommand command = connection.CreateCommand())
                 {
                     command.CommandText = "SELECT " + ((maxNumberOfLists > 0) ? "TOP(" + maxNumberOfLists + ")" : "") + notificationSql + where;
+                    if (parameters != null)
+                    {
+                        foreach (KeyValuePair<string, object> par in parameters)
+                            command.Parameters.AddWithValue(par.Key, par.Value);
+                    }
                     TraceSqlCommand(command);
 
                     using (SqlDataReader reader = command.ExecuteReader())

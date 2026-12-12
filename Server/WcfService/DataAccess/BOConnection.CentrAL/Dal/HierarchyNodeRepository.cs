@@ -45,9 +45,9 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscKey> keys = GetPrimaryKeys("Hierarchy Nodes$5ecfc871-5d82-43f1-9c54-59685e82318d");
-            string where = string.Format(" AND hd.[Store Code]='{0}'", storeId);
+            string where = " AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;
@@ -183,9 +183,9 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
-            SQLHelper.CheckForSQLInjection(storeId);
+            sqlStoreId = storeId;
             List<JscKey> keys = GetPrimaryKeys("Hierarchy Node Link$5ecfc871-5d82-43f1-9c54-59685e82318d");
-            string where = string.Format(" AND hd.[Store Code]='{0}'", storeId);
+            string where = " AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

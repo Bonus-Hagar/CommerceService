@@ -32,8 +32,8 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
 
             List<JscKey> keys = GetPrimaryKeys("LSC Hierarchy$5ecfc871-5d82-43f1-9c54-59685e82318d");
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string where = string.Format(" AND hd.[Store Code]='{0}'", storeId);
+            sqlStoreId = storeId;
+            string where = " AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

@@ -178,7 +178,8 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                         command.CommandText += ",(SELECT vd.[Logical Order] FROM [" + navCompanyName + "LSC Extd_ Variant Dimensions$5ecfc871-5d82-43f1-9c54-59685e82318d] vd " +
                                       "WHERE vd.[Framework Code]=mt.[Framework Code] AND vd.[Dimension No_]=mt.[Dimension] AND vd.[Item]='') AS DOrder";
                     }
-                    command.CommandText += sqlfrom + " WHERE mt.[Item No_]='" + itemId + "'";
+                    command.CommandText += sqlfrom + " WHERE mt.[Item No_]=@itemId";
+                    command.Parameters.AddWithValue("@itemId", itemId);
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
@@ -203,7 +204,9 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
                 using (SqlCommand command = connection.CreateCommand())
                 {
                     command.CommandText = GetSQL(false, 0) + sqlcolumns + sqlfrom +
-                        string.Format(" WHERE mt.[Item No_]='{0}' AND mt.[Code]='{1}' ORDER BY mt.[Logical Order]", itemid, varcode);
+                        " WHERE mt.[Item No_]=@itemId AND mt.[Code]=@code ORDER BY mt.[Logical Order]";
+                    command.Parameters.AddWithValue("@itemId", itemid);
+                    command.Parameters.AddWithValue("@code", varcode);
                     connection.Open();
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
