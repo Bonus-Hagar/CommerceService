@@ -300,8 +300,26 @@ namespace LSOmni.Common.Util
             return name;
         }
 
+        static public string SetSearchParameters(SqlCommand command, string search, string collation)
+        {
+            int ind = 1;
+            string sqlWhere = " WHERE mt.[Description] LIKE @data1 " + collation;
+
+            string[] searchItems = search.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string si in searchItems)
+            {
+                if (ind > 1)
+                {
+                    sqlWhere += string.Format(" AND mt.[Description] LIKE @data{0} {1}", ind, collation);
+                }
+                command.Parameters.AddWithValue($"@data{ind}", $"%{si}%");
+                ind++;
+            }
+            return sqlWhere;
+        }
+
         //just for internal checks where using old sqlconnection
-        static public string CheckForSQLInjection(string input, bool strict = false)
+        static public string CheckForSQLInjection(string input, int strictLevel = 2)
         {
             if (string.IsNullOrWhiteSpace(input))
             {
@@ -315,7 +333,20 @@ namespace LSOmni.Common.Util
                                  "xp_"
                             };
 
-            string[] sqlCheckListStrict = { "--",
+            string[] sqlCheckList2 = { "--",
+                                ";--",
+                                "/*",
+                                "*/",
+                                "@@",
+                                 "xp_",
+                                 "(",
+                                 ")",
+                                 "[",
+                                 "]",
+                                 ","
+                            };
+
+            string[] sqlCheckList3 = { "--",
                             ";--",
                             ";",
                             "/*",
@@ -350,12 +381,24 @@ namespace LSOmni.Common.Util
                             "xp_"
                         };
 
-            if (strict)
+            switch (strictLevel)
             {
-                sqlCheckList = sqlCheckListStrict;
+                case 2:
+                    sqlCheckList = sqlCheckList2;
+                    break;
+                case 3:
+                    sqlCheckList = sqlCheckList3;
+                    break;
             }
 
-            string checkString = input.Replace("'", "''");
+            // a single quote ends a string literal, values checked here are concatenated into quoted SQL literals, so reject it
+            // (level 1 is used for where clauses that legitimately contain quotes, so it is excluded)
+            if (strictLevel >= 2 && input.Contains("'"))
+            {
+                throw new UnauthorizedAccessException("CheckForSQLInjection found in: " + input);
+            }
+
+            string checkString = input;
             for (int i = 0; i <= sqlCheckList.Length - 1; i++)
             {
                 if ((checkString.IndexOf(sqlCheckList[i], StringComparison.OrdinalIgnoreCase) >= 0))

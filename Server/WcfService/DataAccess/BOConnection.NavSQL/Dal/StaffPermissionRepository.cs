@@ -45,16 +45,9 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
 
             // get permission values for Staff
             string stIds = string.Empty;
-            foreach (ReplStaff staff in staffs)
+            for (int i = 0; i < staffs.Count; i++)
             {
-                if (stIds == string.Empty)
-                {
-                    stIds = string.Format("'{0}'", staff.Id);
-                }
-                else
-                {
-                    stIds += string.Format(",'{0}'", staff.Id);
-                }
+                stIds += ((i == 0) ? "@st" : ",@st") + i;
             }
 
             using (SqlConnection connection = new SqlConnection(connectionString))
@@ -63,6 +56,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 {
                     connection.Open();
                     command.CommandText = "SELECT " + sqlcolumns + sqlfrom + string.Format(" WHERE st.[ID] IN ({0})", stIds);
+                    for (int i = 0; i < staffs.Count; i++)
+                        command.Parameters.AddWithValue("@st" + i, staffs[i].Id);
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
                     {

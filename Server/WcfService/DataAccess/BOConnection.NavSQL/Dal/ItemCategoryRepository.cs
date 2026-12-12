@@ -191,28 +191,11 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(search))
                 return list;
 
-            SQLHelper.CheckForSQLInjection(search);
-
-            char[] sep = new char[] { ' ' };
-            string[] searchitems = search.Split(sep, StringSplitOptions.RemoveEmptyEntries);
-
-            string sqlwhere = string.Empty;
-            foreach (string si in searchitems)
-            {
-                if (string.IsNullOrEmpty(sqlwhere))
-                {
-                    sqlwhere = string.Format(" WHERE mt.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                }
-                else
-                {
-                    sqlwhere += string.Format(" AND mt.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                }
-            }
-
             using (SqlConnection connection = new SqlConnection(connectionString))
             {
                 using (SqlCommand command = connection.CreateCommand())
                 {
+                    string sqlwhere = SQLHelper.SetSearchParameters(command, search, GetDbCICollation());
                     command.CommandText = "SELECT " + sqlcolumns + " FROM [" + navCompanyName + "Item Category] mt" + sqlwhere;
                     TraceSqlCommand(command);
                     connection.Open();

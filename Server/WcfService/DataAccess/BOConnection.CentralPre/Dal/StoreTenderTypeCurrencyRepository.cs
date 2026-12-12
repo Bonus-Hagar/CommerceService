@@ -29,8 +29,8 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
 
             List<JscKey> keys = GetPrimaryKeys("LSC Tender Type Currency Setup$5ecfc871-5d82-43f1-9c54-59685e82318d");
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string where = " AND mt.[Store No_]='" + storeId + "'";
+            sqlStoreId = storeId;
+            string where = " AND mt.[Store No_]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

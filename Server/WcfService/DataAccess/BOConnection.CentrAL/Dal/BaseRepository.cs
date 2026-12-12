@@ -25,6 +25,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
         protected static CultureInfo CultInfo = CultureInfo.CurrentUICulture;
         protected static LSLogger logger = new LSLogger();
         protected static BOConfiguration config = null;
+        protected string sqlStoreId = null;   // value for the @storeId parameter used by the store filter SQL fragments
 
         private static readonly Object myLock = new Object();
 
@@ -80,7 +81,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
                         if (navCompanyName.EndsWith("$") == false)
                             navCompanyName += "$";
 
-                        SQLHelper.CheckForSQLInjection(navCompanyName);
+                        SQLHelper.CheckForSQLInjection(navCompanyName, 1);
                     }
 
                     if (builder.ContainsKey("Initial Catalog"))
@@ -466,19 +467,19 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             if (string.IsNullOrWhiteSpace(storeid))
                 return string.Empty;
 
-            SQLHelper.CheckForSQLInjection(storeid);
+            sqlStoreId = storeid;
 
             // for full replication get only active, otherwise get all
             if (fullreplication)
             {
                 return " AND " + itemcolumnname + " IN (SELECT id.[Item No_] FROM [" + navCompanyName + "Store Group Setup$5ecfc871-5d82-43f1-9c54-59685e82318d] sg" +
                    " LEFT JOIN [" + navCompanyName + "Item Distribution$5ecfc871-5d82-43f1-9c54-59685e82318d] id ON id.[Code]=sg.[Store Group]" +
-                   " WHERE " + ((usestatus) ? "(id.[Status]=0 OR id.[Status]=2) AND " : string.Empty) + "sg.[Store Code]='" + storeid + "')";
+                   " WHERE " + ((usestatus) ? "(id.[Status]=0 OR id.[Status]=2) AND " : string.Empty) + "sg.[Store Code]=@storeId)";
             }
 
             return " AND " + itemcolumnname + " IN (SELECT id.[Item No_] FROM [" + navCompanyName + "Store Group Setup$5ecfc871-5d82-43f1-9c54-59685e82318d] sg" +
                    " LEFT JOIN [" + navCompanyName + "Item Distribution$5ecfc871-5d82-43f1-9c54-59685e82318d] id ON id.[Code]=sg.[Store Group]" +
-                   " WHERE sg.[Store Code]='" + storeid + "')";
+                   " WHERE sg.[Store Code]=@storeId)";
         }
 
         public string GetWhereStatement(bool fullreplication, List<JscKey> keys, bool includeorder)
@@ -558,6 +559,12 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             }
         }
 
+        public void AddStoreIdParameter(SqlCommand sqlcmd)
+        {
+            if (sqlcmd.CommandText.Contains("@storeId") && sqlcmd.Parameters.Contains("@storeId") == false)
+                sqlcmd.Parameters.AddWithValue("@storeId", sqlStoreId ?? string.Empty);
+        }
+
         public bool SetWhereValues(SqlCommand sqlcmd, JscActions actions, List<JscKey> keys, bool first, bool fullrepl = false)
         {
             if (string.IsNullOrWhiteSpace(actions.ParamValue))
@@ -575,6 +582,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
                     par.Value = StringToByteArray(actions.ParamValue);
 
                 sqlcmd.Parameters.Add(par);
+                AddStoreIdParameter(sqlcmd);
                 return true;
             }
 
@@ -610,6 +618,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
                     sqlcmd.Parameters[i].Value = GetSQLDataFromKey(keys[i].FieldType, data[i]);
                 }
             }
+            AddStoreIdParameter(sqlcmd);
             return true;
         }
 

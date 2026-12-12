@@ -32,8 +32,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
 
             List<JscKey> keys = GetPrimaryKeys("Hierarchy");
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string where = string.Format(" AND hd.[Store Code]='{0}'", storeId);
+            sqlStoreId = storeId;
+            string where = " AND hd.[Store Code]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

@@ -609,27 +609,17 @@ namespace LSOmni.DataAccess.BOConnection.CentralPre.Dal
             if (string.IsNullOrWhiteSpace(search))
                 return list;
 
-            SQLHelper.CheckForSQLInjection(search);
-
-            char[] sep = new char[] { ' ' };
-            string[] searchitems = search.Split(sep, StringSplitOptions.RemoveEmptyEntries);
-
-            string sqlwhere = " WHERE c.[Card No_]=@id";
-            foreach (string si in searchitems)
-            {
-                sqlwhere += string.Format(" AND a.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-            }
-
             using (SqlConnection connection = new SqlConnection(connectionString))
             {
                 using (SqlCommand command = connection.CreateCommand())
                 {
-                    command.CommandText = "SELECT a.[Code],a.[Description],a.[Attribute Type],a.[Default Value],a.[Mandatory] " +
+                    string sqlWhere = SQLHelper.SetSearchParameters(command, search, GetDbCICollation()) + " AND c.[Card No_]=@id";
+                    command.CommandText = "SELECT mt.[Code],mt.[Description],mt.[Attribute Type],mt.[Default Value],mt.[Mandatory] " +
                                           "FROM [" + navCompanyName + "LSC Member Contact$5ecfc871-5d82-43f1-9c54-59685e82318d] mc " +
                                           "JOIN [" + navCompanyName + "LSC Member Attribute Setup$5ecfc871-5d82-43f1-9c54-59685e82318d] ms ON ms.[Club Code]=mc.[Club Code] " +
-                                          "JOIN [" + navCompanyName + "LSC Member Attribute$5ecfc871-5d82-43f1-9c54-59685e82318d] a ON a.[Code]=ms.[Code] " +
+                                          "JOIN [" + navCompanyName + "LSC Member Attribute$5ecfc871-5d82-43f1-9c54-59685e82318d] mt ON mt.[Code]=ms.[Code] " +
                                           "JOIN [" + navCompanyName + "LSC Membership Card$5ecfc871-5d82-43f1-9c54-59685e82318d] c on c.[Contact No_]=mc.[Contact No_]" +
-                                          "AND a.[Visible Type]=0 AND a.[Lookup Type]=0" + sqlwhere;
+                                          "AND mt.[Visible Type]=0 AND mt.[Lookup Type]=0" + sqlWhere;
                     command.Parameters.AddWithValue("@id", cardId);
                     TraceSqlCommand(command);
                     connection.Open();

@@ -36,8 +36,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
 
             List<JscKey> keys = GetPrimaryKeys("Tender Type");
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string where = " AND mt.[Store No_]='" + storeId + "'";
+            sqlStoreId = storeId;
+            string where = " AND mt.[Store No_]=@storeId";
 
             // get records remaining
             string sql = string.Empty;

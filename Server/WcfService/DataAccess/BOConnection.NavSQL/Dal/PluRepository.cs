@@ -28,7 +28,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                         " LEFT JOIN [" + navCompanyName + "POS Menu Line] ml ON ml.[Menu ID]=st.[PLU Menu ID] AND ml.[Profile ID]=st.[PLU Menu Profile]" +
                         " LEFT JOIN [" + navCompanyName + "POS Button Parameters] bp ON ml.[Profile ID]=bp.[POS Menu Profile ID] AND" +
                         " ml.[Menu ID]=bp.[Menu ID] AND ml.[Key No_]=bp.[Key No_] AND ml.[Command]=bp.[POS Command] AND bp.[Parameter Value]>''" +
-                        " WHERE st.[No_]='" + storeId + "' AND ml.[Parameter]>''";
+                        " WHERE st.[No_]=@storeId AND ml.[Parameter]>''";
             }
             else
             {
@@ -37,7 +37,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                         " LEFT JOIN [" + navCompanyName + "POS Menu Line] ml ON ml.[Menu ID]=st.[PLU Menu ID] AND ml.[Profile ID]=st.[PLU Menu Profile]" +
                         " LEFT JOIN [" + navCompanyName + "POS Button Parameters] bp ON ml.[Profile ID]=bp.[POS Menu Profile ID] AND" +
                         " ml.[Menu ID]=bp.[Menu ID] AND ml.[Key No_]=bp.[Key No_] AND ml.[Command]=bp.[POS Command] AND bp.[Parameter Value]>''" +
-                        " WHERE st.[Store No_]='" + storeId + "' AND ml.[Parameter]>''";
+                        " WHERE st.[Store No_]=@storeId AND ml.[Parameter]>''";
             }
 
             List<ReplPlu> list = new List<ReplPlu>();
@@ -48,6 +48,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 {
                     connection.Open();
                     command.CommandText = sql;
+                    command.Parameters.AddWithValue("@storeId", storeId ?? string.Empty);
 
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
@@ -62,6 +63,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                                             " LEFT JOIN [" + navCompanyName + "Retail Image Link] il ON it.[No_]=il.[KeyValue] AND il.[TableName]='Item' AND il.[Display Order]=0" +
                                             " LEFT JOIN [" + navCompanyName + "Retail Image] i ON i.[Code]= il.[Image Id] and i.[Type]=1";
 
+                            List<SqlParameter> itemparams = new List<SqlParameter>();
                             string cmd = SQLHelper.GetString(reader["Command"]);
                             string par = SQLHelper.GetString(reader["Parameter"]);
                             if (cmd == "DYNLOOKUP")
@@ -70,7 +72,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                                 itemsql += " WHERE";
                                 if (par == "PRODUCT")
                                 {
-                                    itemsql += " it.[Product Group Code]='" + SQLHelper.GetString(reader["Parameter Value"]) + "'";
+                                    itemsql += " it.[Product Group Code]=@pgcode";
+                                    itemparams.Add(new SqlParameter("@pgcode", SQLHelper.GetString(reader["Parameter Value"])));
                                     addand = true;
                                 }
                                 if (par == "CATEGORY")
@@ -78,12 +81,14 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                                     if (addand)
                                         itemsql += " AND";
 
-                                    itemsql += " it.[Item Category Code]='" + SQLHelper.GetString(reader["Parameter Value"]) + "'";
+                                    itemsql += " it.[Item Category Code]=@catcode";
+                                    itemparams.Add(new SqlParameter("@catcode", SQLHelper.GetString(reader["Parameter Value"])));
                                 }
                             }
                             else if (cmd == "PLU_K")
                             {
-                                itemsql += " WHERE it.[No_]='" + par + "'";
+                                itemsql += " WHERE it.[No_]=@itemno";
+                                itemparams.Add(new SqlParameter("@itemno", par));
                             }
                             else
                             {
@@ -95,6 +100,7 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                             using (SqlCommand itemcmd = connection.CreateCommand())
                             {
                                 itemcmd.CommandText = itemsql;
+                                itemcmd.Parameters.AddRange(itemparams.ToArray());
                                 using (SqlDataReader itemreader = itemcmd.ExecuteReader())
                                 {
                                     while (itemreader.Read())

@@ -114,8 +114,8 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             string sqlcolumns = "mt.[timestamp],mt.[Item No_],mt.[Variant Code],mt.[Store No_],mt.[Net Inventory]";
             string sqlfrom = " FROM [" + navCompanyName + "Inventory Lookup Table] mt";
 
-            SQLHelper.CheckForSQLInjection(storeId);
-            string sqlwhere = (string.IsNullOrEmpty(storeId) ? string.Empty : string.Format(" AND mt.[Store No_]='{0}'", storeId));
+            sqlStoreId = storeId;
+            string sqlwhere = (string.IsNullOrEmpty(storeId) ? string.Empty : " AND mt.[Store No_]=@storeId");
 
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";

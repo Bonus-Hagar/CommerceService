@@ -19,12 +19,13 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
+            sqlStoreId = storeId;
             string sql = "SELECT ml.[Parameter],ml.[Command],bp.[Parameter Value]" +
                      " FROM dbo.[" + navCompanyName + "Store$5ecfc871-5d82-43f1-9c54-59685e82318d] st" +
                      " LEFT JOIN [" + navCompanyName + "POS Menu Line$5ecfc871-5d82-43f1-9c54-59685e82318d] ml ON ml.[Menu ID]=st.[PLU Menu ID] AND ml.[Profile ID]=st.[PLU Menu Profile]" +
                      " LEFT JOIN [" + navCompanyName + "POS Button Parameters$5ecfc871-5d82-43f1-9c54-59685e82318d] bp ON ml.[Profile ID]=bp.[POS Menu Profile ID] AND" +
                      " ml.[Menu ID]=bp.[Menu ID] AND ml.[Key No_]=bp.[Key No_] AND ml.[Command]=bp.[POS Command] AND bp.[Parameter Value]>''" +
-                     " WHERE st.[No_]='" + storeId + "' AND ml.[Parameter]>''";
+                     " WHERE st.[No_]=@storeId AND ml.[Parameter]>''";
 
             List<ReplPlu> list = new List<ReplPlu>();
 
@@ -34,6 +35,7 @@ namespace LSOmni.DataAccess.BOConnection.CentrAL.Dal
                 {
                     connection.Open();
                     command.CommandText = sql;
+                    AddStoreIdParameter(command);
 
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())

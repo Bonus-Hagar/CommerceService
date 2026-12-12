@@ -56,9 +56,10 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
+            sqlStoreId = storeId;
             string col = sqlcolumns + ",(SELECT TOP(1) id.[Status] FROM [" + navCompanyName + "Store Group Setup] sg " +
                          "LEFT JOIN [" + navCompanyName + "Item Distribution] id ON id.[Code]=sg.[Store Group] " +
-                         "WHERE sg.[Store Code]='" + storeId + "' AND id.[Item No_]=mt.[No_] ORDER BY sg.[Level] DESC) AS DistStatus";
+                         "WHERE sg.[Store Code]=@storeId AND id.[Item No_]=mt.[No_] ORDER BY sg.[Level] DESC) AS DistStatus";
 
             List<JscKey> keys = GetPrimaryKeys("Item");
             List<JscActions> actions = new List<JscActions>();
@@ -220,9 +221,10 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(lastKey))
                 lastKey = "0";
 
+            sqlStoreId = storeId;
             string col = sqlcolumns + ",(SELECT TOP(1) id.[Status] FROM [" + navCompanyName + "Store Group Setup] sg " +
                          "LEFT JOIN [" + navCompanyName + "Item Distribution] id ON id.[Code]=sg.[Store Group] " +
-                         "WHERE sg.[Store Code]='" + storeId + "' AND id.[Item No_]=mt.[No_] ORDER BY sg.[Level] DESC) AS DistStatus";
+                         "WHERE sg.[Store Code]=@storeId AND id.[Item No_]=mt.[No_] ORDER BY sg.[Level] DESC) AS DistStatus";
 
             List<JscKey> keys = GetPrimaryKeys("Item");
             List<JscActions> actions = new List<JscActions>();
@@ -440,10 +442,6 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (pageSize < 1)
                 pageSize = 1;
 
-            SQLHelper.CheckForSQLInjection(itemCategoryId);
-            SQLHelper.CheckForSQLInjection(productGroupId);
-            SQLHelper.CheckForSQLInjection(search);
-
             string sql =
             "WITH o AS (SELECT TOP(" + pageSize * pageNumber + ") mt.[No_],mt.[Description],mt.[Sales Unit of Measure]," +
             "mt.[" + pgfieldname + "],mt.[Scale Item],mt.[Item Tracking Code]," +
@@ -460,11 +458,11 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             " WHERE (1=1)";
 
             if (string.IsNullOrWhiteSpace(itemCategoryId) == false)
-                sql += " AND pg.[Item Category Code]='" + itemCategoryId + "'";
+                sql += " AND pg.[Item Category Code]=@itemCategoryId";
             if (string.IsNullOrWhiteSpace(productGroupId) == false)
-                sql += " AND pg.[Code]='" + productGroupId + "'";
+                sql += " AND pg.[Code]=@productGroupId";
             if (string.IsNullOrWhiteSpace(search) == false)
-                sql += " AND mt.[Description] LIKE '%" + search + "%'" + GetDbCICollation();
+                sql += " AND mt.[Description] LIKE @search " + GetDbCICollation();
 
             sql += GetSQLStoreDist("mt.[No_]", storeId, true);
             sql += ") SELECT [No_],[Description],[Sales Unit of Measure],[Html],[RowNumber],[BlockOnPos],";
@@ -480,6 +478,13 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
                 using (SqlCommand command = connection.CreateCommand())
                 {
                     command.CommandText = sql;
+                    if (string.IsNullOrWhiteSpace(itemCategoryId) == false)
+                        command.Parameters.AddWithValue("@itemCategoryId", itemCategoryId);
+                    if (string.IsNullOrWhiteSpace(productGroupId) == false)
+                        command.Parameters.AddWithValue("@productGroupId", productGroupId);
+                    if (string.IsNullOrWhiteSpace(search) == false)
+                        command.Parameters.AddWithValue("@search", "%" + search + "%");
+                    AddStoreIdParameter(command);
                     connection.Open();
                     TraceSqlCommand(command);
                     using (SqlDataReader reader = command.ExecuteReader())
@@ -595,30 +600,14 @@ namespace LSOmni.DataAccess.BOConnection.NavSQL.Dal
             if (string.IsNullOrWhiteSpace(search))
                 return list;
 
-            SQLHelper.CheckForSQLInjection(search);
-
-            char[] sep = new char[] { ' ' };
-            string[] searchitems = search.Split(sep, StringSplitOptions.RemoveEmptyEntries);
-
-            string sqlwhere = string.Empty;
-            foreach (string si in searchitems)
-            {
-                if (string.IsNullOrEmpty(sqlwhere))
-                {
-                    sqlwhere = string.Format(" WHERE mt.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                }
-                else
-                {
-                    sqlwhere += string.Format(" AND mt.[Description] LIKE N'%{0}%' {1}", si, GetDbCICollation());
-                }
-            }
-
             using (SqlConnection connection = new SqlConnection(connectionString))
             {
                 using (SqlCommand command = connection.CreateCommand())
                 {
+                    string sqlwhere = SQLHelper.SetSearchParameters(command, search, GetDbCICollation());
                     command.CommandText = GetSQL(true, maxResult) + sqlcolumns + sqlfrom + sqlwhere +
                                             GetSQLStoreDist("mt.[No_]", storeId, true) + " ORDER BY mt.[Description]";
+                    AddStoreIdParameter(command);
                     TraceSqlCommand(command);
                     connection.Open();
                     using (SqlDataReader reader = command.ExecuteReader())
